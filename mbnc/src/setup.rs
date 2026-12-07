@@ -587,9 +587,6 @@ fn write_private(path: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
-/// Distro packages run mbnc as the `mbnc` system user. If that user exists,
-/// let it read the config and own the data directory.
-#[cfg(unix)]
 /// Is there an `mbnc` system user (made by the deb/rpm packages)?
 pub fn service_user_exists() -> bool {
     cfg!(unix) && std::process::Command::new("id").arg("mbnc").output().map(|o| o.status.success()).unwrap_or(false)
@@ -645,6 +642,9 @@ fn packaged_unit(config: &Path) -> bool {
             .any(|p| Path::new(p).exists())
 }
 
+/// Distro packages run mbnc as the `mbnc` system user. If that user exists,
+/// let it read the config and own the data directory.
+#[cfg(unix)]
 fn give_to_service_user(config: &Path, data_dir: &Path) {
     use std::process::Command;
     if !service_user_exists() {
