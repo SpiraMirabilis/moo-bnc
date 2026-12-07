@@ -26,7 +26,7 @@ timestamps, and then carries on live.
 Linux and macOS:
 
 ```sh
-curl -fsSL https://github.com/OWNER/REPO/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/SpiraMirabilis/moo-bnc/releases/latest/download/install.sh | sh
 mbnc setup                # a few questions; it can also start mbnc at boot
 mbnc info                 # what to type into your MUD client
 ```

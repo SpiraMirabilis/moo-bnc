@@ -4,7 +4,7 @@ services:
   mbnc:
     build: .
     # Or use a published image instead of building:
-    # image: ghcr.io/OWNER/mbnc:latest
+    # image: ghcr.io/spiramirabilis/moo-bnc:latest
     restart: unless-stopped
     environment:
       # Needed on first start only; it creates /data/mbnc.toml.

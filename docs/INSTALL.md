@@ -1,13 +1,13 @@
 # Installing mbnc
 
 Each section below gets you a running bouncer. Then see
-[CLIENTS.md](CLIENTS.md) to connect your MUD client. In the commands,
-`OWNER/REPO` is the GitHub repository mbnc is published from.
+[CLIENTS.md](CLIENTS.md) to connect your MUD client. Releases are published
+at <https://github.com/SpiraMirabilis/moo-bnc/releases>.
 
 ## Linux and macOS: install script
 
 ```sh
-curl -fsSL https://github.com/OWNER/REPO/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/SpiraMirabilis/moo-bnc/releases/latest/download/install.sh | sh
 mbnc setup                # a few questions; it can also start mbnc at boot
 mbnc info                 # what to type into your MUD client
 ```
@@ -28,7 +28,7 @@ binaries are static, so they run on any distribution.
 In PowerShell:
 
 ```powershell
-irm https://github.com/OWNER/REPO/releases/latest/download/install.ps1 | iex
+irm https://github.com/SpiraMirabilis/moo-bnc/releases/latest/download/install.ps1 | iex
 ```
 
 Then, in a terminal opened with **Run as administrator**:
@@ -49,7 +49,7 @@ then `mbnc`.
 ## Debian, Ubuntu, Fedora, ... (packages)
 
 Download the `.deb` or `.rpm` for your CPU from the
-[releases page](https://github.com/OWNER/REPO/releases/latest), then:
+[releases page](https://github.com/SpiraMirabilis/moo-bnc/releases/latest), then:
 
 ```sh
 sudo apt install ./mbnc_*.deb        # or: sudo dnf install ./mbnc-*.rpm
@@ -68,7 +68,7 @@ once: `sudo tailscale set --operator=mbnc`.
 ## Docker
 
 ```sh
-curl -fsSLO https://github.com/OWNER/REPO/releases/latest/download/docker-compose.yml
+curl -fsSLO https://github.com/SpiraMirabilis/moo-bnc/releases/latest/download/docker-compose.yml
 # edit MBNC_PASSWORD in docker-compose.yml, then:
 docker compose up -d
 docker compose exec mbnc mbnc info
@@ -95,7 +95,7 @@ Everything lives in the `/data` volume.
 You need [Rust](https://rustup.rs).
 
 ```sh
-git clone https://github.com/OWNER/REPO && cd REPO
+git clone https://github.com/SpiraMirabilis/moo-bnc && cd moo-bnc
 cargo install --locked --path mbnc
 mbnc setup
 ```

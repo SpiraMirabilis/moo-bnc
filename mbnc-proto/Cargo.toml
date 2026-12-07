@@ -4,6 +4,7 @@ description = "Wire protocol for the mbnc M* bouncer (frames + control messages)
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [features]
 default = ["tokio"]
