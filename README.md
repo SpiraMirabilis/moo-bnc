@@ -74,7 +74,7 @@ in `~/.config/familiar/config.toml`, using the host, port and TLS setting from
 [bouncer]
 host = "bnc.example.ts.net"
 port = 7777
-tls = true                  # false for a bouncer with allow_plaintext
+tls = true                  # if you use tailnet, it is safe that this is false.
 verify_certificate = true
 password = "..."
 ```
