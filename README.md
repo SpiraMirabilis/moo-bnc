@@ -4,6 +4,12 @@ Like an IRC BNC, but for M*s. mbnc keeps your characters connected. When you
 reconnect, it replays everything the game sent while you were away, with
 timestamps, and then carries on live.
 
+mbnc was written for [Familiar](https://github.com/SpiraMirabilis/familiar),
+a MUD/MUSH/MUCK/MOO client for Linux, Windows and macOS (desktop and
+terminal). Familiar speaks mbnc's own protocol, so each world in it can just
+be switched to "Connect through the bouncer". Any other MUD client works
+too, through the telnet door.
+
 * One persistent upstream connection per **(host, port, character)**. If you
   open an existing tuple, mbnc resumes it; if you open a new one, it connects
   and runs your login script.
@@ -13,7 +19,8 @@ timestamps, and then carries on live.
   to the *telnet door*, which has a small menu for picking or adding a
   character.
 * Clients that want more can use a framed, multiplexed protocol over a single
-  TCP+TLS connection, so one connection carries many characters. The spec is
+  TCP+TLS connection, so one connection carries many characters.
+  [Familiar](https://github.com/SpiraMirabilis/familiar) uses it. The spec is
   in [docs/PROTOCOL.md](docs/PROTOCOL.md), and the `mbnc-proto` crate holds the
   types.
 * mbnc handles telnet negotiation itself: it refuses MCCP, answers TTYPE and
@@ -55,7 +62,37 @@ background service.
 `mbnc doctor` checks the whole setup and says how to fix anything wrong.
 `mbnc passwd` changes the password.
 
-## Connecting with your MUD client
+## Connecting with Familiar
+
+[Familiar](https://github.com/SpiraMirabilis/familiar) connects with mbnc's
+framed protocol, not the telnet door. Each world gets its own session, and
+Familiar sends the character's login for you. Tell it about the bouncer once,
+in `~/.config/familiar/config.toml`, using the host, port and TLS setting from
+`mbnc info`:
+
+```toml
+[bouncer]
+host = "bnc.example.ts.net"
+port = 7777
+tls = true                  # false for a bouncer with allow_plaintext
+verify_certificate = true
+password = "..."
+```
+
+Then turn on **Connect through the bouncer** in a world's settings (or set
+`bouncer = true` under its `[[world]]`). The first time you connect, mbnc
+connects to the game and runs the character's login; after that, connecting
+resumes the session and replays what you missed. In Familiar:
+
+* `/disconnect` detaches and leaves the character online.
+* `/bnc` lists the bouncer's sessions.
+* `/bnc reconnect` makes mbnc reconnect to the game.
+* `/bnc close` logs off and makes mbnc forget the session.
+
+See [Familiar's README](https://github.com/SpiraMirabilis/familiar#bouncer)
+for more.
+
+## Connecting with another MUD client
 
 Point Mudlet, TinTin++, MUSHclient or plain `telnet` at the **telnet door**
 (port 7778 by default):

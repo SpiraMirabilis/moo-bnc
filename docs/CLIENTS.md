@@ -4,6 +4,10 @@ mbnc's **telnet door** behaves like a small MUD. Any MUD client can connect to
 it: Mudlet, TinTin++, MUSHclient, or plain `telnet`. `mbnc info` prints the
 host, port and TLS setting to use.
 
+[Familiar](https://github.com/SpiraMirabilis/familiar) doesn't need the door:
+it uses mbnc's framed protocol directly. See
+[Connecting with Familiar](../README.md#connecting-with-familiar) in the README.
+
 ## The basics
 
 1. Connect your client to the door's host and port (7778 by default). If
