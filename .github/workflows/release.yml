@@ -130,6 +130,8 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
         with:
           context: .
           file: docker/Dockerfile.release
@@ -144,9 +146,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Only the release files: the docker job's build record isn't one, and
+      # download-artifact can't fetch it.
       - uses: actions/download-artifact@v4
         with:
+          pattern: bin-*
           merge-multiple: true
+          path: out
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
           path: out
       - name: Fill in this repository in the install scripts and compose file
         run: |
