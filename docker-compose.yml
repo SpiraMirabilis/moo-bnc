@@ -1,0 +1,29 @@
+# docker compose up -d
+# Then `docker compose exec mbnc mbnc info` shows how to connect.
+services:
+  mbnc:
+    build: .
+    # Or use a published image instead of building:
+    # image: ghcr.io/OWNER/mbnc:latest
+    restart: unless-stopped
+    environment:
+      # Needed on first start only; it creates /data/mbnc.toml.
+      MBNC_PASSWORD: change-me
+      # internet = TLS with a self-signed certificate (default);
+      # local = no TLS, for ports published on 127.0.0.1 only.
+      MBNC_ACCESS: internet
+      # For a Let's Encrypt certificate instead of a self-signed one (the
+      # domain must point at this host; uncomment the port 80 line below):
+      # MBNC_LETSENCRYPT_DOMAIN: bnc.example.com
+      # MBNC_ACCEPT_TERMS: "yes"   # https://letsencrypt.org/repository/
+      # MBNC_LETSENCRYPT_EMAIL: you@example.com
+      TZ: UTC          # time zone for backlog timestamps
+    ports:
+      - "7777:7777"    # mbnc protocol
+      - "7778:7778"    # telnet door for MUD clients
+      # - "80:80"      # Let's Encrypt challenges
+    volumes:
+      - mbnc-data:/data
+
+volumes:
+  mbnc-data:

@@ -1,0 +1,162 @@
+name: Release
+
+# Push a tag like v0.2.0 (matching the version in Cargo.toml) to build and
+# publish binaries, install scripts, .deb/.rpm packages and a Docker image.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches Cargo.toml
+        run: |
+          v=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != Cargo.toml version $v"; exit 1; }
+
+  build:
+    needs: check-version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-latest, cross: true }
+          - { target: x86_64-apple-darwin, os: macos-latest }
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - if: matrix.cross
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cross
+      - name: Build
+        shell: bash
+        run: |
+          if [ "${{ matrix.cross }}" = "true" ]; then cargo=cross; else cargo=cargo; fi
+          $cargo build --release --locked -p mbnc --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        run: |
+          t=${{ matrix.target }}
+          name=mbnc-$t
+          ext=; [[ $t == *windows* ]] && ext=.exe
+          mkdir -p dist/$name
+          cp target/$t/release/mbnc$ext target/$t/release/mbnc-cli$ext dist/$name/
+          cp README.md LICENSE mbnc.example.toml docs/CLIENTS.md docs/INSTALL.md dist/$name/
+          cd dist
+          if [[ $t == *windows* ]]; then f=$name.zip; 7z a $f $name >/dev/null; else f=$name.tar.gz; tar -czf $f $name; fi
+          if command -v sha256sum >/dev/null; then sha256sum $f > $f.sha256; else shasum -a 256 $f > $f.sha256; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ matrix.target }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*.sha256
+
+  linux-packages:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb,cargo-generate-rpm
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bin-*-linux-musl
+          merge-multiple: true
+          path: artifacts
+      - name: Build .deb and .rpm from the static binaries
+        run: |
+          mkdir -p dist
+          for t in x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do
+            tar -xzf artifacts/mbnc-$t.tar.gz -C "$RUNNER_TEMP"
+            mkdir -p target/$t/release
+            cp "$RUNNER_TEMP/mbnc-$t/mbnc" "$RUNNER_TEMP/mbnc-$t/mbnc-cli" target/$t/release/
+            cargo deb -p mbnc --no-build --no-strip --target $t --output dist/
+            cargo generate-rpm -p mbnc --target $t --output dist/
+          done
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            dist/*.deb
+            dist/*.rpm
+
+  docker:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bin-*-linux-musl
+          merge-multiple: true
+          path: artifacts
+      - name: Unpack binaries per Docker architecture
+        run: |
+          for pair in amd64:x86_64-unknown-linux-musl arm64:aarch64-unknown-linux-musl; do
+            a=${pair%%:*}; t=${pair#*:}
+            tar -xzf artifacts/mbnc-$t.tar.gz -C "$RUNNER_TEMP"
+            mkdir -p dist/linux-$a
+            cp "$RUNNER_TEMP/mbnc-$t/mbnc" "$RUNNER_TEMP/mbnc-$t/mbnc-cli" dist/linux-$a/
+          done
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.release
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.ref_name }}
+            ${{ env.IMAGE }}:latest
+
+  publish:
+    needs: [build, linux-packages, docker]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: out
+      - name: Fill in this repository in the install scripts and compose file
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:latest"
+          sed "s#__GITHUB_REPO__#$GITHUB_REPOSITORY#g" install/install.sh > out/install.sh
+          sed "s#__GITHUB_REPO__#$GITHUB_REPOSITORY#g" install/install.ps1 > out/install.ps1
+          sed -e "s#^    build: \.#    image: $image#" -e '/# Or use a published image/d' -e '/# image: ghcr.io/d' \
+            docker-compose.yml > out/docker-compose.yml
+          ls -l out
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --title "mbnc $GITHUB_REF_NAME" --generate-notes

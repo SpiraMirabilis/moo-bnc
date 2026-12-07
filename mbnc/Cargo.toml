@@ -1,0 +1,77 @@
+[package]
+name = "mbnc"
+description = "A bouncer (BNC) for MUDs, MOOs and other M*s"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+mbnc-proto = { path = "../mbnc-proto" }
+anyhow = "1"
+argon2 = "0.5"
+rand_core = { version = "0.6", features = ["getrandom"] }
+clap = { version = "4", features = ["derive"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls-pki-types = { version = "1", features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+socket2 = { version = "0.5", features = ["all"] }
+tokio = { version = "1", features = ["full"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+webpki-roots = "0.26"
+rcgen = "0.14.11"
+rpassword = "7.5.5"
+jiff = "1.1.0"
+service-manager = "0.11.0"
+instant-acme = { version = "0.8.6", default-features = false, features = ["ring", "hyper-rustls", "rcgen"] }
+x509-parser = "0.18.1"
+ratatui = "0.30.2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[target."cfg(windows)".dependencies]
+windows-service = "0.8.1"
+
+# `cargo deb -p mbnc` (cargo-deb) and `cargo generate-rpm -p mbnc`
+# (cargo-generate-rpm), after `cargo build --release`. The release workflow
+# builds both for x86_64 and aarch64.
+[package.metadata.deb]
+maintainer = "Michael Munson"
+copyright = "2026 Michael Munson"
+section = "net"
+depends = "passwd"
+priority = "optional"
+extended-description = """\
+mbnc keeps your MUD and MOO characters connected while you're away, logs \
+back in if the game drops them, and replays what you missed when you \
+return. Use it from any MUD client through its telnet door, or from \
+clients that speak its multiplexed protocol."""
+assets = [
+    ["target/release/mbnc", "usr/bin/", "755"],
+    ["target/release/mbnc-cli", "usr/bin/", "755"],
+    ["../README.md", "usr/share/doc/mbnc/", "644"],
+    ["../docs/CLIENTS.md", "usr/share/doc/mbnc/", "644"],
+    ["../docs/INSTALL.md", "usr/share/doc/mbnc/", "644"],
+    ["../mbnc.example.toml", "usr/share/doc/mbnc/", "644"],
+]
+maintainer-scripts = "../packaging/deb/"
+systemd-units = { unit-name = "mbnc", unit-scripts = "../packaging/systemd/", enable = false, start = false }
+
+[package.metadata.generate-rpm]
+summary = "A bouncer for MUDs, MOOs and other M*s"
+post_install_script = "../packaging/postinst.sh"
+assets = [
+    { source = "target/release/mbnc", dest = "/usr/bin/mbnc", mode = "755" },
+    { source = "target/release/mbnc-cli", dest = "/usr/bin/mbnc-cli", mode = "755" },
+    { source = "../packaging/systemd/mbnc.service", dest = "/usr/lib/systemd/system/mbnc.service", mode = "644" },
+    { source = "../README.md", dest = "/usr/share/doc/mbnc/README.md", mode = "644", doc = true },
+    { source = "../docs/CLIENTS.md", dest = "/usr/share/doc/mbnc/CLIENTS.md", mode = "644", doc = true },
+    { source = "../docs/INSTALL.md", dest = "/usr/share/doc/mbnc/INSTALL.md", mode = "644", doc = true },
+    { source = "../mbnc.example.toml", dest = "/usr/share/doc/mbnc/mbnc.example.toml", mode = "644", doc = true },
+]
+[package.metadata.generate-rpm.requires]
+shadow-utils = "*"

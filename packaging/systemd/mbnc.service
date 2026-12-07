@@ -1,0 +1,40 @@
+# System unit shipped in the .deb/.rpm packages. Set up with:
+#   sudo mbnc setup   (choose "This whole machine"; it enables this unit)
+[Unit]
+Description=mbnc M* bouncer
+After=network-online.target tailscaled.service
+Wants=network-online.target
+ConditionPathExists=/etc/mbnc/mbnc.toml
+
+[Service]
+User=mbnc
+Group=mbnc
+ExecStart=/usr/bin/mbnc run -c /etc/mbnc/mbnc.toml
+Restart=on-failure
+RestartSec=5
+Environment=RUST_LOG=info
+StateDirectory=mbnc
+StateDirectoryMode=0700
+
+# Hardening. mbnc needs the network, /var/lib/mbnc, and (for
+# [tls] source = "tailscale") tailscaled's unix socket.
+NoNewPrivileges=yes
+# Only to answer Let's Encrypt challenges on port 80 ([tls] source = "letsencrypt").
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

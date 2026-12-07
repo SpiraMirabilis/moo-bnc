@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+if [ "$1" = "purge" ]; then
+    # Sessions hold stored logins; remove them with the package's config.
+    rm -rf /var/lib/mbnc /etc/mbnc
+    userdel mbnc >/dev/null 2>&1 || true
+fi
+#DEBHELPER#

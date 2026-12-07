@@ -1,0 +1,14 @@
+# Release image: packages the prebuilt static binaries from the release
+# workflow (dist/linux-amd64/, dist/linux-arm64/) instead of compiling.
+FROM alpine:3
+ARG TARGETARCH
+RUN apk add --no-cache tzdata ca-certificates && adduser -D -H -u 10001 mbnc && mkdir /data && chown mbnc:mbnc /data
+COPY dist/linux-${TARGETARCH}/mbnc dist/linux-${TARGETARCH}/mbnc-cli /usr/local/bin/
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+ENV MBNC_CONFIG=/data/mbnc.toml
+USER mbnc
+VOLUME /data
+# 80 only answers Let's Encrypt challenges (MBNC_LETSENCRYPT_DOMAIN).
+EXPOSE 7777 7778 80
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["run"]

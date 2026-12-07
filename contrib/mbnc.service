@@ -1,0 +1,23 @@
+# systemd user unit. Install:
+#   mkdir -p ~/.config/systemd/user && cp contrib/mbnc.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now mbnc
+#   sudo loginctl enable-linger $USER      # keep running when logged out / start at boot
+#
+# ExecStart assumes `cargo install --path mbnc` (binary in ~/.cargo/bin) and a
+# config that mbnc finds by itself (e.g. ~/.config/mbnc/mbnc.toml from
+# `mbnc init`). Add `-c /path/to/mbnc.toml` otherwise.
+#
+# If `listen` is a Tailscale/VPN address that isn't up yet, mbnc waits for it,
+# so no ordering against tailscaled is needed.
+
+[Unit]
+Description=mbnc M* bouncer
+
+[Service]
+ExecStart=%h/.cargo/bin/mbnc
+Restart=on-failure
+RestartSec=5
+Environment=RUST_LOG=info
+
+[Install]
+WantedBy=default.target

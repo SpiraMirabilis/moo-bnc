@@ -1,0 +1,81 @@
+# mbnc configuration. Relative paths are resolved against this file's directory.
+
+# Address to accept client connections on. For a tailnet-only bouncer, use the
+# machine's Tailscale IP (e.g. "100.101.102.103:7777"); if that address isn't
+# up yet at boot, mbnc waits for it.
+listen = "0.0.0.0:7777"
+
+# Session definitions (incl. login scripts with passwords) and spilled backlog.
+data_dir = "data"
+
+# Set by `mbnc init`; change it with `mbnc passwd`.
+password_hash = "$argon2id$v=19$m=19456,t=2,p=1$REPLACE_ME$REPLACE_ME"
+
+# TLS for client connections. Either configure this, or set allow_plaintext
+# (not needed when every listener is on 127.0.0.1). Certificates are re-read
+# when their files change, so renewals need no restart.
+[tls]
+# source = "files" (the default): you provide the certificate files.
+cert = "cert.pem"
+key = "key.pem"
+# source = "tailscale": mbnc fetches this machine's *.ts.net certificate with
+# `tailscale cert` and renews it daily. Needs HTTPS certificates enabled for
+# the tailnet, and (unless mbnc runs as root) `sudo tailscale set --operator=$USER`.
+# source = "tailscale"
+# source = "self-signed": mbnc generates a certificate in data_dir/tls/ on
+# first start. Clients check its fingerprint, shown by `mbnc info`.
+# source = "self-signed"
+#
+# source = "letsencrypt": mbnc gets a certificate for `domain` from Let's
+# Encrypt into data_dir/tls/ and renews it when a third of its lifetime is
+# left. The domain must point at this machine, and Let's Encrypt must reach
+# http://<domain>/.well-known/acme-challenge/ while a certificate is issued:
+# port 80 forwarded to `acme_listen`, or an existing web server whose
+# document root is `acme_webroot`. Until the first certificate arrives, mbnc
+# serves a temporary self-signed one.
+# source = "letsencrypt"
+# domain = "bnc.example.com"
+# accept_terms = true               # https://letsencrypt.org/repository/
+# email = "you@example.com"         # optional: expiry notices
+# acme_listen = "0.0.0.0:80"        # bound only while issuing
+# acme_webroot = "/var/www/html"    # instead of acme_listen
+# staging = true                    # test against the staging server first
+# acme_directory = "https://..."    # another ACME CA instead
+# acme_root = "ca.pem"              # ...and a private root to trust for it
+#
+# Already have a certificate from certbot? `sudo mbnc tls certbot <domain>`
+# copies it into data_dir/tls/ and installs a certbot hook that copies each
+# renewal; then point cert/key above at the copies.
+
+# Without a [tls] section mbnc refuses to listen on a non-loopback address
+# unless this is true. Reasonable when the listener is only reachable over
+# WireGuard/Tailscale or an SSH tunnel.
+# allow_plaintext = true
+
+# The telnet door: a second listener for ordinary MUD clients (Mudlet,
+# TinTin++, MUSHclient, telnet). See docs/CLIENTS.md.
+[telnet]
+listen = "0.0.0.0:7778"
+# Use TLS on the door too. Defaults to on whenever [tls] is configured.
+# tls = true
+# Input lines starting with this are bouncer commands (`/mbnc help`).
+# command_prefix = "/mbnc"
+# Prefix replayed backlog lines with the time they arrived.
+# backlog_timestamps = true
+# Time zone for those timestamps. Default: this machine's.
+# time_zone = "Europe/Berlin"
+
+[backlog]
+# Per session: buffered output kept in RAM before spilling to disk.
+memory_bytes = 1048576        # 1 MiB
+# Per session: on-disk backlog file is rotated past this size; at most two
+# files are kept (so up to ~2x this), older output is dropped.
+disk_bytes = 33554432         # 32 MiB
+
+[reconnect]
+# Reconnect + re-login automatically when the M* drops us while nobody is attached.
+enabled = true
+initial_delay_secs = 10
+max_delay_secs = 300
+login_timeout_secs = 60
+connect_timeout_secs = 30
